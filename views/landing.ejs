@@ -1,15 +1,15 @@
   <div class="hero">
     <div class="wordmark">WINK<span class="print leopard">L</span><span class="print zebra">E</span></div>
-    <div class="tagline">Raad de prijs van het dagelijkse product</div>
-    <div class="subtag">Guess the price of today's product</div>
+    <div class="tagline"><%= t('landing.tagline') %></div>
+    <div class="subtag"><%= t('landing.subtag') %></div>
   </div>
 
   <div class="stores-wrap">
-    <div class="pick">Kies je winkel · Choose your store</div>
+    <div class="pick"><%= t('landing.choose-store') %></div>
     <div class="stores" id="stores"></div>
   </div>
 
-  <footer>Winkle is een fan-project &nbsp;·&nbsp; niet verbonden met de getoonde winkels</footer>
+  <footer><%- t('landing.footer') %></footer>
 
   <script src="/assets/stores.js"></script>
   <script>
@@ -20,7 +20,7 @@
           <span class="mark">${s.logo}</span>
           <span class="bar" style="background:${s.accent}"></span>
         </div>
-        <div class="store-name">${s.name}<div class="store-cta">Spelen →</div></div>
+        <div class="store-name">${s.name}<div class="store-cta">${window.I18N['landing.play-cta']}</div></div>
       </a>
     `).join('');
   </script>
