@@ -123,142 +123,16 @@ if (!currentStore.markets.includes(currentMarket)) currentMarket = DEFAULT_MARKE
 
 function getStorageKey() { return `${STORAGE_KEY_PREFIX}:${currentMarket}`; }
 
-// ── Translations ──────────────────────────────────────────────────────────────
-const translations = {
-  nl: {
-    'raad-de-prijs': 'RAAD DE PRIJS',
-    'product-van-dag': 'Product van de dag ophalen…',
-    'aldi-rekken': 'Aldi-rekken scannen…',
-    'product-pagina': 'Productpagina ophalen…',
-    'afbeelding-laden': 'Afbeelding laden…',
-    'prijskaartje': 'Prijskaartje controleren…',
-    'bijna-klaar': 'Bijna klaar…',
-    'server-opwarmt': 'Server wordt opgewarmd, even geduld…',
-    'raad': 'RAAD DE PRIJS',
-    'deel-resultaat': '📤 DEEL JE RESULTAAT',
-    'ander-spel': 'ANDERE WINKEL',
-    'gekopieerd': '✓ Gekopieerd naar klembord!',
-    'te-laag': 'Te laag',
-    'te-hoog': 'Te hoog',
-    'correct': 'Correct!',
-    'veel-te-laag': '📉 Veel te laag',
-    'veel-te-hoog': '📈 Veel te hoog',
-    'raak': '🎯 Raak!',
-    'gewonnen': '🎉',
-    'gewonnen-title': 'CORRECT!',
-    'geraden-in': 'Geraden in',
-    'pogingen': 'pogingen',
-    'verloren': '😬',
-    'verloren-title': 'HELAAS!',
-    'prijs-was': 'De prijs was',
-    'echte-prijs': 'De echte prijs was',
-    'morgen-kans': 'Morgen weer een nieuwe kans!',
-    'volgend-product': 'Volgend product over',
-    'al-gespeeld': 'AL GESPEELD!',
-    'al-geraden': 'Je hebt het product van vandaag al geraden',
-    'al-gewonnen': ' en gewonnen',
-    'morgen-nieuw': 'Morgen staat er een nieuw product klaar!',
-    'kon-niet-laden': 'Kon geen product laden',
-    'probeer-opnieuw': 'PROBEER OPNIEUW',
-    'prijs-label': 'Prijs:',
-    'voer-geldige-prijs': 'Voer een geldige prijs in.',
-    'country-be': 'België',
-    'country-de': 'Duitsland',
-    'verjaardag-titel': '🎂 Aldidle bestaat 1 week!',
-    'verjaardag-tekst': 'Bedankt dat je meespeelt — proost op week 2! 🥂',
-    'footer': 'Winkle is een fan-project &nbsp;·&nbsp; niet verbonden met {store}',
-  },
-  fr: {
-    'raad-de-prijs': 'DEVINEZ LE PRIX',
-    'product-van-dag': 'Récupération du produit du jour…',
-    'aldi-rekken': 'Scan des rayons Aldi…',
-    'product-pagina': 'Chargement de la page produit…',
-    'afbeelding-laden': 'Chargement de l\'image…',
-    'prijskaartje': 'Vérification de l\'étiquette…',
-    'bijna-klaar': 'Presque prêt…',
-    'server-opwarmt': 'Le serveur chauffe, veuillez patienter…',
-    'raad': 'DEVINEZ LE PRIX',
-    'deel-resultaat': '📤 PARTAGER VOTRE RÉSULTAT',
-    'ander-spel': 'AUTRE MAGASIN',
-    'gekopieerd': '✓ Copié dans le presse-papiers!',
-    'te-laag': 'Trop bas',
-    'te-hoog': 'Trop haut',
-    'correct': 'Correct!',
-    'veel-te-laag': '📉 Beaucoup trop bas',
-    'veel-te-hoog': '📈 Beaucoup trop haut',
-    'raak': '🎯 Exactement!',
-    'gewonnen': '🎉',
-    'gewonnen-title': 'CORRECT!',
-    'geraden-in': 'Trouvé en',
-    'pogingen': 'tentatives',
-    'verloren': '😬',
-    'verloren-title': 'DOMMAGE!',
-    'prijs-was': 'Le prix était',
-    'echte-prijs': 'Le vrai prix était',
-    'morgen-kans': 'Nouvelle chance demain!',
-    'volgend-product': 'Prochain produit dans',
-    'al-gespeeld': 'DÉJÀ JOUÉ!',
-    'al-geraden': 'Vous avez déjà deviné le produit du jour',
-    'al-gewonnen': ' et gagné',
-    'morgen-nieuw': 'Un nouveau produit vous attend demain!',
-    'kon-niet-laden': 'Impossible de charger le produit',
-    'probeer-opnieuw': 'RÉESSAYER',
-    'prijs-label': 'Prix:',
-    'voer-geldige-prijs': 'Entrez un prix valide.',
-    'country-be': 'Belgique',
-    'country-de': 'Allemagne',
-    'verjaardag-titel': '🎂 Aldidle a 1 semaine !',
-    'verjaardag-tekst': 'Merci de jouer — à la semaine 2 ! 🥂',
-    'footer': 'Winkle est un projet fan &nbsp;·&nbsp; non affilié à {store}',
-  },
-  de: {
-    'raad-de-prijs': 'PREIS ERRATEN',
-    'product-van-dag': 'Tagesprodukt laden…',
-    'aldi-rekken': 'Aldi-Regale scannen…',
-    'product-pagina': 'Produktseite laden…',
-    'afbeelding-laden': 'Bild wird geladen…',
-    'prijskaartje': 'Preisschild überprüfen…',
-    'bijna-klaar': 'Fast fertig…',
-    'server-opwarmt': 'Server wird aufgewärmt, bitte warten…',
-    'raad': 'PREIS ERRATEN',
-    'deel-resultaat': '📤 ERGEBNIS TEILEN',
-    'ander-spel': 'ANDERER LADEN',
-    'gekopieerd': '✓ In Zwischenablage kopiert!',
-    'te-laag': 'Zu niedrig',
-    'te-hoog': 'Zu hoch',
-    'correct': 'Korrekt!',
-    'veel-te-laag': '📉 Viel zu niedrig',
-    'veel-te-hoog': '📈 Viel zu hoch',
-    'raak': '🎯 Genau!',
-    'gewonnen': '🎉',
-    'gewonnen-title': 'KORREKT!',
-    'geraden-in': 'Erraten in',
-    'pogingen': 'Versuchen',
-    'verloren': '😬',
-    'verloren-title': 'SCHADE!',
-    'prijs-was': 'Der Preis war',
-    'echte-prijs': 'Der echte Preis war',
-    'morgen-kans': 'Morgen eine neue Chance!',
-    'volgend-product': 'Nächstes Produkt in',
-    'al-gespeeld': 'BEREITS GESPIELT!',
-    'al-geraden': 'Sie haben das heutige Produkt bereits erraten',
-    'al-gewonnen': ' und gewonnen',
-    'morgen-nieuw': 'Morgen erwartet Sie ein neues Produkt!',
-    'kon-niet-laden': 'Produkt konnte nicht geladen werden',
-    'probeer-opnieuw': 'ERNEUT VERSUCHEN',
-    'prijs-label': 'Preis:',
-    'voer-geldige-prijs': 'Geben Sie einen gültigen Preis ein.',
-    'country-be': 'Belgien',
-    'country-de': 'Deutschland',
-    'verjaardag-titel': '🎂 Aldidle wird 1 Woche alt!',
-    'verjaardag-tekst': 'Danke fürs Mitspielen — auf Woche 2! 🥂',
-    'footer': 'Winkle ist ein Fan-Projekt &nbsp;·&nbsp; nicht mit {store} verbunden',
-  },
-};
+// ── UI text ──────────────────────────────────────────────────────────────────
+// All chrome text (buttons, labels, feedback messages, …) lives in
+// locales/<code>.json and is bootstrapped once into window.I18N by
+// views/layout.ejs, based on the server-resolved UI locale (Accept-Language,
+// with a ?uiLang= override — see lib/i18n.js). This is independent from
+// `currentLang` below, which only picks the *scraped product's* language.
+function t(key) { return (window.I18N && window.I18N[key]) || key; }
 
 // ── Language helpers ──────────────────────────────────────────────────────────
 let currentLang = localStorage.getItem(LANG_KEY) || 'nl';
-function t(key) { return translations[currentLang][key] || translations.nl[key] || key; }
 
 function getMarketSubtitle() {
   const m = MARKETS[currentMarket];
@@ -319,8 +193,8 @@ function applyTheme() {
 }
 
 function updateHeaderAndFooter() {
-  // populateLangSelect may auto-correct currentLang for the current market,
-  // so it must run before any t()-based text rendering below.
+  // populateLangSelect may auto-correct currentLang for the current market
+  // (used for fetching the product and for the select's value below).
   populateLangSelect();
   applyTheme();
   document.querySelector('.logo-aldi').textContent = MARKETS[currentMarket].logo || 'ALDI';

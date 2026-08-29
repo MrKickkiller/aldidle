@@ -3,6 +3,7 @@ const cheerio = require('cheerio');
 const fs      = require('fs');
 const path    = require('path');
 const { STORES } = require('./assets/stores.js');
+const { DICTS, resolveLocale, translator } = require('./lib/i18n.js');
 
 const app        = express();
 app.set('views', path.join(__dirname, 'views'));
@@ -713,11 +714,31 @@ function aggregateStats(events) {
 app.use((_, res, next) => { res.header('Access-Control-Allow-Origin', '*'); next(); });
 app.use(express.json({ limit: '2kb' }));
 
+// Resolves the UI locale (see lib/i18n.js) for every request and exposes a
+// t(key) translator via res.locals, so every route/view can localize text
+// without hardcoding strings. Independent from the game's own content-language
+// dropdown (nl/fr/de), which only picks the scraped product's language.
+app.use((req, res, next) => {
+  const { locale, fromQuery } = resolveLocale(req);
+  if (fromQuery) res.cookie('ui_lang', locale, { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: 'lax' });
+  res.locals.uiLocale = locale;
+  res.locals.t        = translator(locale);
+  next();
+});
+
 // Renders `view` into views/layout.ejs so every page shares one head/body shell
 // (see views/layout.ejs + views/partials/head.ejs) — pages only supply their
-// own body content plus title/themeColor/stylesheet.
+// own body content plus title/themeColor/stylesheet. uiLocale/t/i18nJson (for
+// the client-side bootstrap in layout.ejs) are added automatically.
 function renderPage(res, view, locals) {
-  const pageLocals = { lang: 'nl', themeColor: null, ...locals };
+  const pageLocals = {
+    lang: res.locals.uiLocale,
+    uiLocale: res.locals.uiLocale,
+    t: res.locals.t,
+    i18nJson: JSON.stringify(DICTS[res.locals.uiLocale] || {}),
+    themeColor: null,
+    ...locals,
+  };
   app.render(view, pageLocals, (err, body) => {
     if (err) { console.error(`Render error (${view}):`, err.message); return res.status(500).send('Render error'); }
     res.render('layout', { ...pageLocals, body });
@@ -782,7 +803,7 @@ app.get('/stats', (req, res) => {
   const marketRows = Object.entries(s.marketCounts).sort((a, b) => b[1] - a[1]);
   const langRows    = Object.entries(s.langCounts).sort((a, b) => b[1] - a[1]);
   renderPage(res, 'stats', {
-    title: 'Aldidle stats', stylesheet: '/assets/stats.css',
+    title: res.locals.t('stats.title'), stylesheet: '/assets/stats.css',
     stats: s, avgWinAttempts, winRate, dayRows, marketRows, langRows,
   });
 });
@@ -790,8 +811,8 @@ app.get('/stats', (req, res) => {
 app.use(express.static(__dirname));
 
 // Landing page: pick a store.
-app.get('/', (_, res) => renderPage(res, 'landing', {
-  title: 'Winkle – Raad de prijs!', themeColor: '#E8891A', stylesheet: '/assets/landing.css',
+app.get('/', (req, res) => renderPage(res, 'landing', {
+  title: res.locals.t('meta.title'), themeColor: '#E8891A', stylesheet: '/assets/landing.css',
 }));
 
 // Per-store game page (/aldi, /albertheijn, …). The game reads its store from
@@ -799,7 +820,7 @@ app.get('/', (_, res) => renderPage(res, 'landing', {
 app.get('/:store', (req, res) => {
   if (Object.prototype.hasOwnProperty.call(STORES, req.params.store)) {
     return renderPage(res, 'game', {
-      title: 'Winkle – Raad de prijs!', themeColor: '#003087', stylesheet: '/assets/aldidle.css',
+      title: res.locals.t('meta.title'), themeColor: '#003087', stylesheet: '/assets/aldidle.css',
     });
   }
   res.redirect('/');
