@@ -368,36 +368,47 @@ function combineDescriptionAndQuantity(base, qty) {
   return `${desc} • ${amount}`;
 }
 
-function extractQuantityText(html, $, name = '') {
+const GENERIC_DESC = /ontdek onze producten bij aldi|d[ée]couvrez nos produits|alle informationen zum produkt|produktinformationen|productinformatie/i;
+
+// Availability disclaimers ("Dit is een regionaal artikel en is niet in elke
+// ALDI-winkel beschikbaar.") that Aldi appends to the product description.
+const AVAILABILITY_NOTE = /regiona(?:a|l)l?e?s? (?:artikel|article)|niet in elke aldi|nicht in jede[rm]? aldi|pas disponible dans tous/i;
+
+// Last-resort quantity lookup. Only looks at human-readable text (title, meta,
+// product name) — never raw HTML, where URLs like "s7g10.scene7.com" yield
+// bogus hits such as "7g". Units must stand alone as a word.
+function extractQuantityText($, name = '') {
   const sources = [
-    cleanText($('title').text() || ''),
-    cleanText($('meta[name="description"]').attr('content') || ''),
-    cleanText($('meta[property="og:description"]').attr('content') || ''),
     cleanText(name || ''),
-    cleanText($('body').text() || ''),
-    cleanText(html || ''),
-  ].filter(Boolean);
+    cleanText($('title').text() || ''),
+    cleanText($('meta[property="og:description"]').attr('content') || ''),
+    cleanText($('meta[name="description"]').attr('content') || ''),
+  ].filter(s => s && !GENERIC_DESC.test(s));
 
+  const unit = '(?:g|gr|kg|ml|cl|dl|l|ltr|liter|st\\.?|stk|stuks|stück|pièces?|pack|pak|blik|flaschen|beutel|rollen|doos)';
   const patterns = [
-    /(\d+\s*(?:x|×)\s*\d+[.,]?\d*\s*(?:g|kg|ml|l|cl|ltr|liter|st\.?|stk|stuks|pack|pak|blik|flaschen|beutel|rollen|blister|doos))/gi,
-    /(\d+[.,]?\d*\s*(?:g|kg|ml|l|cl|ltr|liter|st\.?|stk|stuks|pack|pak|blik|flaschen|beutel|rollen|blister|doos))/gi,
-    /(\d+\s*(?:st\.?|stk|stuks|pack|pak|blik|flaschen|beutel|rollen|blister|doos))/gi,
+    new RegExp(`(?<![\\w.,])\\d+\\s*[x×]\\s*\\d+(?:[.,]\\d+)?\\s*${unit}(?![\\p{L}\\d])`, 'iu'),
+    new RegExp(`(?<![\\w.,])\\d+(?:[.,]\\d+)?\\s*${unit}(?![\\p{L}\\d])`, 'iu'),
   ];
-
-  const seen = new Set();
-  for (const source of sources) {
-    for (const pattern of patterns) {
-      const matches = source.match(pattern) || [];
-      for (const raw of matches) {
-        const text = cleanText(raw).replace(/\s+/g, ' ');
-        if (!text || seen.has(text.toLowerCase())) continue;
-        if (/^(?:ontdek|alle|informationen|product|artikel|bekijk|assortiment|verkoop|beschikbaarheid|mehr|shop|info)/i.test(text)) continue;
-        seen.add(text.toLowerCase());
-        return text;
-      }
+  for (const pattern of patterns) {
+    for (const source of sources) {
+      const m = source.match(pattern);
+      if (m) return cleanText(m[0]);
     }
   }
   return '';
+}
+
+function jsonLdProduct($) {
+  let product = null;
+  $('script[type="application/ld+json"]').each((_, el) => {
+    let data;
+    try { data = JSON.parse($(el).contents().text() || $(el).text()); } catch { return; }
+    const nodes = Array.isArray(data) ? data : (data && data['@graph']) || [data];
+    product = nodes.find(n => n && n['@type'] === 'Product') || null;
+    if (product) return false;
+  });
+  return product;
 }
 
 const PRODUCT_STRATEGIES = {
@@ -429,7 +440,7 @@ const PRODUCT_STRATEGIES = {
     }).first().text());
     const genericText = /ontdek onze producten bij aldi|alle informationen zum produkt|productinformatie/i.test(desc || '') ||
       /ontdek onze producten bij aldi|alle informationen zum produkt|productinformatie/i.test($('meta[name="description"]').attr('content') || '');
-    const qty = !desc || genericText ? extractQuantityText(html, $, name) : '';
+    const qty = !desc || genericText ? extractQuantityText($, name) : '';
     if (qty) {
       const base = genericText || !desc ? name : desc;
       desc = combineDescriptionAndQuantity(base, qty);
@@ -437,32 +448,34 @@ const PRODUCT_STRATEGIES = {
     return { name, price, imageUrl, description: desc };
   },
 
-  // Aldi Nord: Next.js JSON embedded in HTML; <title> contains the product name
+  // Aldi Nord (also aldi.be): Next.js page. The product header renders the short
+  // description and the sales unit ("250 g", "12 x 25 cl", "per stuk") as tagged
+  // elements; the meta description is often a generic site blurb, so skip it.
   nord(html, $, url, market) {
     const name = cleanText($('title').text());
     let price = 0;
     const pm = html.match(/priceValue\\?"\s*:\s*(\d+\.\d+)/);
     if (pm) price = parseFloat(pm[1]);
     const imageUrl = $('meta[property="og:image"]').attr('content') || '';
-    // Description: the meta tag combines name + short description; strip the name prefix.
-    let desc = cleanText($('meta[name="description"]').attr('content') || '');
-    if (desc && name && desc.toUpperCase().startsWith(name.toUpperCase())) {
-      desc = desc.slice(name.length).replace(/^[\s;:,-]+/, '').trim();
+
+    let base = $('[data-testid="product-header-description"] p')
+      .map((_, el) => cleanText($(el).text())).get()
+      .filter(t => t && !AVAILABILITY_NOTE.test(t)).join(', ');
+    if (!base) base = jsonLdProduct($)?.description || '';
+    if (!base) {
+      const meta = cleanText($('meta[name="description"]').attr('content') || '');
+      if (!GENERIC_DESC.test(meta)) base = meta;
     }
-    // Fallback: shortDescription field in embedded JSON.
-    if (!desc) {
-      const dm = html.match(/shortDescription\\?"\s*:\s*\\?"([^"\\]{1,200})/);
-      if (dm) desc = dm[1];
+    base = cleanText(base.replace(/\n+/g, ', ')).replace(/^,\s*|,\s*$/g, '');
+
+    let unit = cleanText($('[data-testid="tag-sales-unit"]').first().text());
+    if (!unit) {
+      const um = html.match(/salesUnit\\?"\s*:\s*\\?"([^"\\]{1,60})/);
+      if (um) unit = cleanText(um[1]);
     }
-    const genericText = /alle informationen zum produkt|produktinformationen|productinformatie/i.test(desc || '');
-    const qty = !desc || genericText || !/\d/.test(desc)
-      ? extractQuantityText(html, $, name)
-      : '';
-    if (qty) {
-      const base = genericText || !desc ? name : desc;
-      desc = combineDescriptionAndQuantity(base, qty);
-    }
-    return { name, price, imageUrl, description: desc };
+    if (!unit) unit = extractQuantityText($, name);
+
+    return { name, price, imageUrl, description: combineDescriptionAndQuantity(base, unit) };
   },
 
   // Aldi Süd: price embedded in JSON ("price":"X,XX"); name in h1/title
@@ -484,7 +497,7 @@ const PRODUCT_STRATEGIES = {
         .trim();
     }
     const qty = !desc || !/\d/.test(desc)
-      ? extractQuantityText(html, $, name)
+      ? extractQuantityText($, name)
       : '';
     if (qty) {
       const base = !desc || !/\d/.test(desc) ? name : desc;
@@ -904,7 +917,7 @@ app.get('/:store', (req, res) => {
 });
 
 // Exported for tests / manual use.
-module.exports = { MARKETS, getMarket, fetchProductPool, scrapeProduct, resolveScrapeLang, buildHeaders, httpGet };
+module.exports = { MARKETS, getMarket, fetchProductPool, scrapeProduct, resolveScrapeLang, buildHeaders, httpGet, PRODUCT_STRATEGIES, extractQuantityText };
 
 if (require.main === module) {
   app.listen(PORT, () => {
