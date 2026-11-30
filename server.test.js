@@ -106,11 +106,8 @@ test('AH BE parser uses priceSpecification when the main offers price is zero', 
   }
 });
 
-test('Albert Heijn is exposed as a public store again', () => {
-  assert.ok(STORES.albertheijn, 'expected the Albert Heijn store to be present');
-  assert.equal(STORES.albertheijn.slug, 'albertheijn');
-  assert.equal(STORES.albertheijn.defaultMarket, 'ah-be');
-  assert.ok(STORES.albertheijn.markets.includes('ah-be'));
+test('Albert Heijn is hidden while ah.be blocks scraping', () => {
+  assert.equal(STORES.albertheijn, undefined, 'Albert Heijn should not be offered as a store');
 });
 
 test('loading copy does not hardcode Aldi for non-Aldi stores', () => {
