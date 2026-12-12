@@ -321,6 +321,10 @@
   .legend-dot.high  { background:var(--too-high); }
   .legend-dot.ok    { background:var(--correct); }
   .muted-note       { color:#6b7280; font-size:.82rem; margin-bottom:1.25rem; }
+  .streak           { display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem 1rem;
+                      background:var(--light-blue); color:var(--blue); border-radius:12px;
+                      padding:.6rem 1rem; margin-bottom:1.25rem; font-size:.9rem; }
+  .streak strong    { font-size:1.05rem; }
   .play-again-btn.spaced { margin-top:1rem; }
   .warn-icon        { font-size:2rem; margin-bottom:1rem; }
   .warn-title       { color:var(--blue); font-weight:700; margin-bottom:.5rem; }

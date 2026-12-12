@@ -155,6 +155,10 @@ const translations = {
     'raad': 'RAAD DE PRIJS',
     'deel-resultaat': '📤 DEEL JE RESULTAAT',
     'ander-spel': 'ANDERE WINKEL',
+    'reeks': 'Reeks',
+    'reeks-beste': 'Beste',
+    'reeks-dagen': 'dagen op rij',
+    'reeks-dag': 'dag op rij',
     'gekopieerd': '✓ Gekopieerd naar klembord!',
     'te-laag': 'Te laag',
     'te-hoog': 'Te hoog',
@@ -198,6 +202,10 @@ const translations = {
     'raad': 'DEVINEZ LE PRIX',
     'deel-resultaat': '📤 PARTAGER VOTRE RÉSULTAT',
     'ander-spel': 'AUTRE MAGASIN',
+    'reeks': 'Série',
+    'reeks-beste': 'Record',
+    'reeks-dagen': 'jours d\'affilée',
+    'reeks-dag': 'jour d\'affilée',
     'gekopieerd': '✓ Copié dans le presse-papiers!',
     'te-laag': 'Trop bas',
     'te-hoog': 'Trop haut',
@@ -241,6 +249,10 @@ const translations = {
     'raad': 'PREIS ERRATEN',
     'deel-resultaat': '📤 ERGEBNIS TEILEN',
     'ander-spel': 'ANDERER LADEN',
+    'reeks': 'Serie',
+    'reeks-beste': 'Rekord',
+    'reeks-dagen': 'Tage in Folge',
+    'reeks-dag': 'Tag in Folge',
     'gekopieerd': '✓ In Zwischenablage kopiert!',
     'te-laag': 'Zu niedrig',
     'te-hoog': 'Zu hoch',
@@ -504,6 +516,58 @@ function saveState(data) {
   catch {}
 }
 
+// ── Streak (per store, in a cookie) ───────────────────────────────────────
+// One cookie per store: { cur, best, last } where `last` is the date of the
+// last finished game (won or lost). A win on the day after `last` extends the
+// streak, a loss or a skipped day resets it. Only the first game finished per
+// day counts, so playing a second market of the same store doesn't double up.
+const STREAK_COOKIE = 'winkle_streak_' + STORE_SLUG;
+
+function readStreakCookie() {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + STREAK_COOKIE + '=([^;]*)'));
+    if (!m) return { cur: 0, best: 0, last: null };
+    const v = JSON.parse(decodeURIComponent(m[1]));
+    return { cur: v.cur | 0, best: v.best | 0, last: v.last || null };
+  } catch { return { cur: 0, best: 0, last: null }; }
+}
+
+function writeStreakCookie(v) {
+  const secure = location.protocol === 'https:' ? '; Secure' : '';
+  // 400 days is the longest lifetime browsers allow; every game refreshes it.
+  document.cookie = `${STREAK_COOKIE}=${encodeURIComponent(JSON.stringify(v))}; Max-Age=${400 * 86400}; Path=/; SameSite=Lax${secure}`;
+}
+
+function dayKeyOffset(key, days) {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+// Current streak as it stands today: a streak whose last game was before
+// yesterday has lapsed and shows as 0.
+function getStreak() {
+  const v = readStreakCookie();
+  const alive = v.last === todayKey || v.last === dayKeyOffset(todayKey, -1);
+  return { cur: alive ? v.cur : 0, best: v.best };
+}
+
+function recordStreak(won) {
+  const v = readStreakCookie();
+  if (v.last === todayKey) return getStreak();   // already counted today
+  const cur = won ? (v.last === dayKeyOffset(todayKey, -1) ? v.cur + 1 : 1) : 0;
+  writeStreakCookie({ cur, best: Math.max(v.best, cur), last: todayKey });
+  return getStreak();
+}
+
+function streakHTML() {
+  const { cur, best } = getStreak();
+  return `<div class="streak">
+      <span class="streak-cur">🔥 ${t('reeks')}: <strong>${cur}</strong> ${cur === 1 ? t('reeks-dag') : t('reeks-dagen')}</span>
+      <span class="streak-best">🏅 ${t('reeks-beste')}: <strong>${best}</strong></span>
+    </div>`;
+}
+
 // ── Fetch product from local scraper server ───────────────────────────────
 async function fetchProduct(dateKey) {
   const controller = new AbortController();
@@ -697,12 +761,14 @@ function submitGuess() {
   if (type === 'correct') {
     gameOver = true;
     saveState({ product, guesses, done: true, won: true });
+    recordStreak(true);
     track('finish', { attempts: guesses.length, won: true });
     setTimeout(() => showResult(true), 700);
   } else if (guesses.length >= MAX_GUESSES) {
     gameOver = true;
     document.getElementById('guess-btn').disabled = true;
     saveState({ product, guesses, done: true, won: false });
+    recordStreak(false);
     track('finish', { attempts: guesses.length, won: false });
     setTimeout(() => showResult(false), 700);
   }
@@ -769,7 +835,7 @@ function showResult(won) {
     : `<div class="result-emoji">${t('verloren')}</div>
        <div class="result-title lose">${t('verloren-title')}</div>
        <div class="result-price-reveal">${t('echte-prijs')} <span class="real-price">€${product.price.toFixed(2)}</span></div>
-       <p class="muted-note">${t('morgen-kans')}</p>`);
+       <p class="muted-note">${t('morgen-kans')}</p>`) + streakHTML();
 
   // Share button
   const shareText = buildShareText(won);
@@ -845,6 +911,7 @@ function showAlreadyPlayed(state) {
           De prijs van <strong>${state.product.name}</strong> was <strong>€${state.product.price.toFixed(2)}</strong>.<br>
           ${t('morgen-nieuw')}
         </p>
+        ${streakHTML()}
         <div class="countdown-wrap">
           <div class="countdown-label">${t('volgend-product')}</div>
           <div id="countdown">--:--:--</div>
