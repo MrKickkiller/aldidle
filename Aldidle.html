@@ -155,7 +155,7 @@ const translations = {
     'raad': 'RAAD DE PRIJS',
     'deel-resultaat': '📤 DEEL JE RESULTAAT',
     'ander-spel': 'ANDERE WINKEL',
-    'reeks': 'Reeks',
+    'reeks': 'Streak',
     'reeks-beste': 'Beste',
     'reeks-dagen': 'dagen op rij',
     'reeks-dag': 'dag op rij',
@@ -202,7 +202,7 @@ const translations = {
     'raad': 'DEVINEZ LE PRIX',
     'deel-resultaat': '📤 PARTAGER VOTRE RÉSULTAT',
     'ander-spel': 'AUTRE MAGASIN',
-    'reeks': 'Série',
+    'reeks': 'Streak',
     'reeks-beste': 'Record',
     'reeks-dagen': 'jours d\'affilée',
     'reeks-dag': 'jour d\'affilée',
@@ -249,7 +249,7 @@ const translations = {
     'raad': 'PREIS ERRATEN',
     'deel-resultaat': '📤 ERGEBNIS TEILEN',
     'ander-spel': 'ANDERER LADEN',
-    'reeks': 'Serie',
+    'reeks': 'Streak',
     'reeks-beste': 'Rekord',
     'reeks-dagen': 'Tage in Folge',
     'reeks-dag': 'Tag in Folge',
@@ -568,6 +568,12 @@ function streakHTML() {
     </div>`;
 }
 
+// Streak line for the share text; left out when there is no streak to show.
+function streakShareLine() {
+  const { cur } = getStreak();
+  return cur > 0 ? `\n🔥 ${t('reeks')}: ${cur} ${cur === 1 ? t('reeks-dag') : t('reeks-dagen')}` : '';
+}
+
 // ── Fetch product from local scraper server ───────────────────────────────
 async function fetchProduct(dateKey) {
   const controller = new AbortController();
@@ -787,7 +793,7 @@ function buildShareText(won) {
   const remaining = MAX_GUESSES - guesses.length;
   const empties   = Array(remaining).fill('⬜');
   const shareName = MARKETS[currentMarket].shareName || 'Aldidle';
-  return `${shareName} #${getDayNumber()} — ${formatDate(todayKey)}\n${[...icons,...empties].join('')}\n${won?`✅ ${t('geraden-in')} ${guesses.length}/${MAX_GUESSES}`:`❌ ${t('verloren-title')}`}\n${shareUrl()}`;
+  return `${shareName} #${getDayNumber()} — ${formatDate(todayKey)}\n${[...icons,...empties].join('')}\n${won?`✅ ${t('geraden-in')} ${guesses.length}/${MAX_GUESSES}`:`❌ ${t('verloren-title')}`}${streakShareLine()}\n${shareUrl()}`;
 }
 
 // ── Birthday easter egg ───────────────────────────────────────────────────
@@ -895,7 +901,7 @@ function showAlreadyPlayed(state) {
     });
     const empties = Array(MAX_GUESSES - state.guesses.length).fill('⬜');
     const shareName = MARKETS[currentMarket].shareName || 'Aldidle';
-    return `${shareName} #${getDayNumber()} — ${formatDate(todayKey)}\n${[...icons,...empties].join('')}\n${won?`✅ ${t('geraden-in')} ${state.guesses.length}/${MAX_GUESSES}`:`❌ ${t('verloren-title')}`}\n${shareUrl()}`;
+    return `${shareName} #${getDayNumber()} — ${formatDate(todayKey)}\n${[...icons,...empties].join('')}\n${won?`✅ ${t('geraden-in')} ${state.guesses.length}/${MAX_GUESSES}`:`❌ ${t('verloren-title')}`}${streakShareLine()}\n${shareUrl()}`;
   })();
 
   const party = won && isBirthday(state.product);
