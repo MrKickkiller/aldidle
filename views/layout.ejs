@@ -4,6 +4,13 @@
 <%- include('partials/head', { title, themeColor, stylesheet }) %>
 </head>
 <body>
+<script>
+  // Localized UI strings for the resolved locale (see lib/i18n.js), shared by
+  // every page's client-side script — the single source of truth for UI text,
+  // no strings duplicated in the page scripts themselves.
+  window.UI_LOCALE = <%- JSON.stringify(uiLocale || 'nl') %>;
+  window.I18N = <%- i18nJson || '{}' %>;
+</script>
 <%- body %>
 </body>
 </html>
