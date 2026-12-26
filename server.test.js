@@ -111,13 +111,13 @@ test('Albert Heijn is hidden while ah.be blocks scraping', () => {
 });
 
 test('loading copy does not hardcode Aldi for non-Aldi stores', () => {
-  const html = fs.readFileSync('./Aldidle.html', 'utf8');
+  const html = fs.readFileSync('./views/game.ejs', 'utf8');
   assert.doesNotMatch(html, /Aldi-rekken scannen|Scan des rayons Aldi|Aldi-Regale scannen/);
   assert.match(html, /getLoadingMessages|loading-msg.*currentStore\.name|brand.*loading/i);
 });
 
 test('loading skeleton closes the app and loader containers', () => {
-  const html = fs.readFileSync('./Aldidle.html', 'utf8');
+  const html = fs.readFileSync('./views/game.ejs', 'utf8');
   assert.match(html, /<div id="app">\s*<div id="loading-screen" class="card">\s*<div class="spinner"><\/div>\s*<div class="loading-label">[\s\S]*?<\/div>\s*<p id="loading-msg">[\s\S]*?<\/p>\s*<\/div>\s*<\/div>/);
 });
 
